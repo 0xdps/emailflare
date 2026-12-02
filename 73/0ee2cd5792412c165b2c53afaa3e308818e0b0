@@ -1,0 +1,33 @@
+apps/dashboard/components/modules/inbox/ThreadReader.tsx
+  s_007e6883c4fe26::t_8c73d9c59b0d2c 180
+apps/dashboard/components/modules/inbox/ThreadList.tsx
+  s_007e6883c4fe26::t_24c62c8ad7a58b 3
+  s_007e6883c4fe26::t_bca39b82515862 38
+  s_007e6883c4fe26::t_1e00c219a0e1c4 174-182
+apps/dashboard/components/modules/inbox/MessageCard.tsx
+  s_007e6883c4fe26::t_ce592dacd732ef 29
+  s_007e6883c4fe26::t_d288799f73b827 35
+  s_007e6883c4fe26::t_c80cae52da69f4 75
+apps/dashboard/components/modules/inbox/ThreadRow.tsx
+  s_007e6883c4fe26::t_b3090ce2658c56 42
+  s_007e6883c4fe26::t_ac42d80f519b4f 70-73
+  s_007e6883c4fe26::t_69fb825916ed78 62,69,74,76,83,87,93,101,108-113
+apps/dashboard/test/inbox-ui.test.ts
+  s_007e6883c4fe26::t_836eddb407a5cb 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "730ee2cd5792412c165b2c53afaa3e308818e0b0",
+  "prompts": {},
+  "sessions": {
+    "s_007e6883c4fe26": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ded5401-c431-407a-9289-35284a066f05",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
