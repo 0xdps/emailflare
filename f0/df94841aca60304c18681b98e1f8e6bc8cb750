@@ -1,0 +1,19 @@
+apps/dashboard/components/OwnerAccessBanner.tsx
+  s_007e6883c4fe26::t_cada121b4b6ce9 1-3,6-15,19-22,25-28,30-37,40,42,46-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0df94841aca60304c18681b98e1f8e6bc8cb750",
+  "prompts": {},
+  "sessions": {
+    "s_007e6883c4fe26": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ded5401-c431-407a-9289-35284a066f05",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
