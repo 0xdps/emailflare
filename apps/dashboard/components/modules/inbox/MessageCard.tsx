@@ -26,13 +26,13 @@ export default function MessageCard({ item, person, defaultOpen }: MessageCardPr
 	const when = new Date(item.timestamp);
 
 	return (
-		<article className="rounded-xl border bg-card shadow-xs">
+		<article className="py-1.5">
 			<Button
 				type="button"
 				variant="ghost"
 				onClick={() => setOpen((v) => !v)}
 				aria-expanded={open}
-				className="h-auto w-full justify-start gap-3 rounded-xl px-4 py-3 text-left font-normal whitespace-normal hover:bg-accent/40"
+				className="h-auto w-full justify-start gap-3 rounded-lg px-2 py-2 text-left font-normal whitespace-normal hover:bg-accent/40 aria-expanded:bg-transparent aria-expanded:hover:bg-accent/40"
 			>
 				<Avatar>
 					<AvatarFallback
@@ -72,7 +72,7 @@ export default function MessageCard({ item, person, defaultOpen }: MessageCardPr
 			</Button>
 
 			{open && (
-				<div className="space-y-3 px-4 pb-4">
+				<div className="space-y-3 px-2 pt-1 pb-3">
 					{inbound && (
 						<div>
 							<AuthBadge item={item} />

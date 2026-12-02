@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { Inbox as InboxIcon, MailPlus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -10,7 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ThreadSummary, ThreadView } from "@/lib/api";
-import { dateBucket, type DateBucket } from "@/lib/inbox/format";
 import { cn } from "@/lib/utils";
 import ThreadRow, { type ThreadActions } from "./ThreadRow";
 
@@ -36,12 +35,11 @@ interface ThreadListProps extends ThreadActions {
 
 function RowSkeleton() {
 	return (
-		<div className="flex gap-3 border-b px-4 py-3">
+		<div className="flex items-center gap-3 border-b px-4 py-2.5">
 			<Skeleton className="size-8 shrink-0 rounded-full" />
 			<div className="flex-1 space-y-2">
 				<Skeleton className="h-3.5 w-2/5" />
 				<Skeleton className="h-3.5 w-4/5" />
-				<Skeleton className="h-3 w-3/5" />
 			</div>
 		</div>
 	);
@@ -85,17 +83,6 @@ export default function ThreadList({
 		if (!selectedId) return;
 		document.querySelector(`[data-thread-id="${CSS.escape(selectedId)}"]`)?.scrollIntoView({ block: "nearest" });
 	}, [selectedId]);
-
-	const sections = useMemo(() => {
-		const out: Array<{ label: DateBucket; items: ThreadSummary[] }> = [];
-		for (const thread of threads) {
-			const label = dateBucket(thread.last_message_at);
-			const last = out[out.length - 1];
-			if (last?.label === label) last.items.push(thread);
-			else out.push({ label, items: [thread] });
-		}
-		return out;
-	}, [threads]);
 
 	return (
 		<section className={cn("flex h-full min-h-0 flex-col bg-card", className)} aria-label={title}>
@@ -184,22 +171,15 @@ export default function ThreadList({
 					</Empty>
 				) : (
 					<>
-						{sections.map((section) => (
-							<div key={section.label}>
-								<div className="sticky top-0 z-10 border-b bg-card/95 px-4 py-1.5 text-2xs font-medium tracking-wide text-muted-foreground uppercase backdrop-blur">
-									{section.label}
-								</div>
-								{section.items.map((thread) => (
-									<ThreadRow
-										key={thread.id}
-										thread={thread}
-										selected={thread.id === selectedId}
-										showMailbox={showMailbox}
-										onSelect={onSelectThread}
-										{...actions}
-									/>
-								))}
-							</div>
+						{threads.map((thread) => (
+							<ThreadRow
+								key={thread.id}
+								thread={thread}
+								selected={thread.id === selectedId}
+								showMailbox={showMailbox}
+								onSelect={onSelectThread}
+								{...actions}
+							/>
 						))}
 						<div ref={sentinel} className="flex h-12 items-center justify-center">
 							{loadingMore && <Spinner className="text-muted-foreground" />}

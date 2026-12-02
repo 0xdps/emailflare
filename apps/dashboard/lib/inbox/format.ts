@@ -39,17 +39,6 @@ export function relativeTime(dateStr?: string | null): string {
 	return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export type DateBucket = "Today" | "Yesterday" | "This week" | "Earlier";
-
-export function dateBucket(dateStr: string, now = new Date()): DateBucket {
-	const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-	const days = Math.round((startOfDay(now) - startOfDay(new Date(dateStr))) / 86_400_000);
-	if (days <= 0) return "Today";
-	if (days === 1) return "Yesterday";
-	if (days < 7) return "This week";
-	return "Earlier";
-}
-
 /** One-line preview: drops quoted history and collapses whitespace. */
 export function previewText(body: string | null | undefined, max = 140): string {
 	if (!body) return "";
