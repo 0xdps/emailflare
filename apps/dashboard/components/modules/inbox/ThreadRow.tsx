@@ -39,6 +39,7 @@ function ThreadRow({
 }: ThreadRowProps) {
 	const unread = thread.unread_count > 0;
 	const name = senderName(thread.counterparty_name, thread.counterparty_email);
+	const snippet = previewText(thread.latest_snippet);
 
 	return (
 		<ContextMenu>
@@ -58,39 +59,38 @@ function ThreadRow({
 							}
 						}}
 						className={cn(
-							"group/row relative flex cursor-pointer gap-3 border-b px-4 py-3 outline-none transition-colors",
+							"group/row relative flex cursor-pointer items-center gap-3 border-b px-4 py-2.5 outline-none transition-colors",
 							"hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
 							selected && "bg-primary/10 hover:bg-primary/10",
 						)}
 					/>
 				}
 			>
-				<span
-					aria-hidden
-					className={cn(
-						"absolute inset-y-0 left-0 w-0.5 bg-primary transition-opacity",
-						unread || selected ? "opacity-100" : "opacity-0",
-					)}
-				/>
+				{unread && (
+					<span
+						aria-hidden
+						className="absolute top-1/2 left-1.5 size-1.5 -translate-y-1/2 rounded-full bg-primary"
+					/>
+				)}
 
-				<Avatar className="mt-0.5">
+				<Avatar>
 					<AvatarFallback className={cn("text-xs font-semibold", avatarTone(thread.counterparty_email))}>
 						{initialsOf(thread.counterparty_name, thread.counterparty_email)}
 					</AvatarFallback>
 				</Avatar>
 
 				<div className="min-w-0 flex-1">
-					<div className="flex items-baseline gap-2">
+					<div className="flex items-center gap-2">
 						<span
 							className={cn(
 								"truncate text-sm",
-								unread ? "font-semibold text-foreground" : "font-medium text-foreground/90",
+								unread ? "font-semibold text-foreground" : "text-foreground/90",
 							)}
 						>
 							{name}
 						</span>
 						{thread.total_count > 1 && (
-							<span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
+							<span className="shrink-0 rounded-sm bg-muted px-1 text-2xs text-muted-foreground tabular-nums">
 								{thread.total_count}
 							</span>
 						)}
@@ -98,25 +98,19 @@ function ThreadRow({
 							dateTime={thread.last_message_at}
 							className={cn(
 								"ml-auto shrink-0 text-2xs tabular-nums",
-								unread ? "font-medium text-primary" : "text-muted-foreground",
+								unread ? "font-semibold text-foreground" : "text-muted-foreground",
 							)}
 						>
 							{relativeTime(thread.last_message_at)}
 						</time>
 					</div>
 
-					<p
-						className={cn(
-							"truncate text-sm",
-							unread ? "font-medium text-foreground" : "text-foreground/80",
-						)}
-					>
-						{thread.subject}
-					</p>
-
-					<div className="mt-0.5 flex items-center gap-2">
-						<p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-							{previewText(thread.latest_snippet) || "No preview"}
+					<div className="flex items-center gap-2">
+						<p className="min-w-0 flex-1 truncate text-sm">
+							<span className={unread ? "font-semibold text-foreground" : "text-foreground/80"}>
+								{thread.subject}
+							</span>
+							{snippet && <span className="text-muted-foreground"> – {snippet}</span>}
 						</p>
 						{showMailbox && (
 							<span className="max-w-28 shrink-0 truncate rounded-sm bg-muted px-1.5 text-2xs text-muted-foreground">

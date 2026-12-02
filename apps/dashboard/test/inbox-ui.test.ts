@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseThreadView, threadViewCondition } from "../lib/core/thread-views.ts";
-import { dateBucket, previewText } from "../lib/inbox/format.ts";
+import { previewText } from "../lib/inbox/format.ts";
 import { allNavItems, goShortcuts, isNavActive, workspaceForPath } from "../lib/nav/config.ts";
 
 test("parseThreadView falls back to the legacy unread flag, then to inbox", () => {
@@ -16,14 +16,6 @@ test("only the archived view selects archived threads", () => {
 	assert.match(threadViewCondition("inbox"), /NOT IN/);
 	assert.match(threadViewCondition("unread"), /NOT IN/);
 	assert.match(threadViewCondition("starred"), /is_starred = 1/);
-});
-
-test("dateBucket groups by calendar day, not by 24h windows", () => {
-	const now = new Date(2026, 10, 20, 0, 30);
-	assert.equal(dateBucket(new Date(2026, 10, 20, 0, 5).toISOString(), now), "Today");
-	assert.equal(dateBucket(new Date(2026, 10, 19, 23, 50).toISOString(), now), "Yesterday");
-	assert.equal(dateBucket(new Date(2026, 10, 16, 12).toISOString(), now), "This week");
-	assert.equal(dateBucket(new Date(2026, 10, 1, 12).toISOString(), now), "Earlier");
 });
 
 test("previewText drops quoted history and collapses whitespace", () => {
