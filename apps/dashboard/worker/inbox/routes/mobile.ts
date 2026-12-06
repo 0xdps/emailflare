@@ -95,20 +95,21 @@ app.post("/pair", zValidator("json", pairSchema), async (c) => {
 		.first<{ id: string; password_hash: string; totp_enabled: number; totp_secret: string | null }>();
 	if (!user) return c.json({ error: "Unauthorized" }, 401);
 
+	// 400, not 401: the browser session is still valid. A 401 here would sign the inbox out.
 	if (user.totp_enabled === 1 && user.totp_secret) {
 		const code = c.req.header("X-EmailFlare-OTP") ?? "";
-		if (!code) return c.json({ error: "totp_required" }, 401);
+		if (!code) return c.json({ error: "totp_required" }, 400);
 		const accepted = await consumeSignInCode(c.env.DB, c.env.RATE_LIMIT_KV, user.id, user.totp_secret, code);
 		if (!accepted) {
 			await recordLoginFailure(c.env.DB, session.email, "mobile_pair_bad_code", ip, session.userId);
-			return c.json({ error: "totp_required" }, 401);
+			return c.json({ error: "totp_required" }, 400);
 		}
 	} else {
 		const password = c.req.valid("json").password ?? "";
-		if (!password) return c.json({ error: "Password is required." }, 401);
+		if (!password) return c.json({ error: "Password is required." }, 400);
 		if (!(await verifyPassword(password, user.password_hash))) {
 			await recordLoginFailure(c.env.DB, session.email, "mobile_pair_bad_password", ip, session.userId);
-			return c.json({ error: "Password does not match." }, 401);
+			return c.json({ error: "Password does not match." }, 400);
 		}
 	}
 
