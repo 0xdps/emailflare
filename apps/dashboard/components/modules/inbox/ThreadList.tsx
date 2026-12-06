@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Inbox as InboxIcon, MailPlus, Search, X } from "lucide-react";
+import { Inbox as InboxIcon, MailPlus, Search, Smartphone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -30,6 +30,7 @@ interface ThreadListProps extends ThreadActions {
 	hasMailbox: boolean;
 	showMailbox: boolean;
 	onCompose: () => void;
+	onLinkPhone?: () => void;
 	className?: string;
 }
 
@@ -62,6 +63,7 @@ export default function ThreadList({
 	hasMailbox,
 	showMailbox,
 	onCompose,
+	onLinkPhone,
 	className,
 	...actions
 }: ThreadListProps) {
@@ -87,11 +89,19 @@ export default function ThreadList({
 	return (
 		<section className={cn("flex h-full min-h-0 flex-col bg-card", className)} aria-label={title}>
 			<header className="shrink-0 space-y-3 border-b p-4 pb-3">
-				<div className="flex items-baseline justify-between gap-2">
+				<div className="flex items-center justify-between gap-2">
 					<h1 className="truncate text-base font-semibold">{title}</h1>
-					<span className="text-2xs text-muted-foreground tabular-nums">
-						{loading ? "" : `${total} ${total === 1 ? "thread" : "threads"}`}
-					</span>
+					<div className="flex shrink-0 items-center gap-2">
+						{onLinkPhone && (
+							<Button variant="outline" size="sm" onClick={onLinkPhone}>
+								<Smartphone />
+								Phone
+							</Button>
+						)}
+						<span className="text-2xs text-muted-foreground tabular-nums">
+							{loading ? "" : `${total} ${total === 1 ? "thread" : "threads"}`}
+						</span>
+					</div>
 				</div>
 
 				<InputGroup>

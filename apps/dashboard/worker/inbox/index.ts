@@ -15,6 +15,7 @@ import type { HonoEnv } from "./env.ts";
 // ── Auth / setup
 import setupRouter from "./routes/setup.ts";
 import authRouter from "./routes/auth.ts";
+import mobileRouter from "./routes/mobile.ts";
 import invitesRouter from "./routes/invites.ts";
 
 // ── Sending (copied from worker)
@@ -77,6 +78,7 @@ app.use(
 app.get("/health", (c) => c.json({ ok: true, service: "emailflare-inbox" }));
 app.route("/api/setup", setupRouter);
 app.route("/api/auth", authRouter);
+app.route("/api/auth/mobile", mobileRouter);
 app.route("/api/auth/totp", totpRouter);
 app.route("/api", invitesRouter); // mounts /api/invites/:token and /api/admin/invites
 

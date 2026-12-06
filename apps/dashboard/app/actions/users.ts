@@ -110,6 +110,8 @@ export async function revokeUserAction(id: string): Promise<{ deleted: boolean }
 	await workerEnv.DB.batch([
 		workerEnv.DB.prepare("DELETE FROM inbox_members WHERE user_id = ?").bind(id),
 		workerEnv.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(id),
+		workerEnv.DB.prepare("DELETE FROM mobile_devices WHERE user_id = ?").bind(id),
+		workerEnv.DB.prepare("DELETE FROM mobile_pairings WHERE user_id = ?").bind(id),
 		workerEnv.DB.prepare("DELETE FROM users WHERE id = ?").bind(id),
 	]);
 

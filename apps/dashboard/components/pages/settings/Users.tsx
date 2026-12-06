@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Users, Trash2, Copy, Check, Pencil } from "lucide-react";
+import { Plus, Users, Trash2, Copy, Check, Pencil, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { getUsers, User, UserType, AccessType } from "@/lib/api";
 import { createInviteAction, revokeUserAction, changeUserPermissionsAction } from "@/app/actions/users";
@@ -28,6 +28,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AccountPhonesDialog } from "@/components/modules/inbox/MobileLinkDialog";
 
 const EDIT_USER_TYPE_ITEMS = [
 	{ value: "member", label: "Member — Regular application user" },
@@ -132,6 +133,13 @@ export default function UsersPage({ initialUsers }: UsersPageProps = {}) {
 	// Revoke state
 	const [revokeId, setRevokeId] = useState<string | null>(null);
 	const [revoking, setRevoking] = useState(false);
+	const [phonesUser, setPhonesUser] = useState<User | null>(null);
+
+	function reloadUsers() {
+		getUsers()
+			.then(setUsers)
+			.catch(() => {});
+	}
 
 	useEffect(() => {
 		if (!initialUsers) {
@@ -280,6 +288,7 @@ export default function UsersPage({ initialUsers }: UsersPageProps = {}) {
 								<TableHead>User</TableHead>
 								<TableHead>Authority</TableHead>
 								<TableHead>Capabilities</TableHead>
+								<TableHead>Phones</TableHead>
 								<TableHead>Joined</TableHead>
 								<TableHead className="text-right">Actions</TableHead>
 							</TableRow>
@@ -301,6 +310,12 @@ export default function UsersPage({ initialUsers }: UsersPageProps = {}) {
 										</TableCell>
 										<TableCell>
 											<AccessBadges accessTypes={accessTypes} userType={userType} />
+										</TableCell>
+										<TableCell>
+											<Button size="sm" variant="ghost" onClick={() => setPhonesUser(user)}>
+												<Smartphone />
+												{user.mobile_count ?? 0}
+											</Button>
 										</TableCell>
 										<TableCell className="text-xs text-muted-foreground">
 											{new Date(user.created_at).toLocaleDateString(undefined, {
@@ -546,6 +561,13 @@ export default function UsersPage({ initialUsers }: UsersPageProps = {}) {
 					)}
 				</DialogContent>
 			</Dialog>
+
+			<AccountPhonesDialog
+				user={phonesUser}
+				open={!!phonesUser}
+				onOpenChange={(open) => !open && setPhonesUser(null)}
+				onChanged={reloadUsers}
+			/>
 
 			{/* ── Revoke Confirm Dialog ── */}
 			<Dialog open={!!revokeId} onOpenChange={(open) => !open && setRevokeId(null)}>

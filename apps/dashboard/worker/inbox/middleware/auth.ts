@@ -1,4 +1,3 @@
-import { SignJWT } from "jose";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { Hono } from "hono";
@@ -7,10 +6,9 @@ import { HTTPException } from "hono/http-exception";
 import type { Context } from "hono";
 import type { HonoEnv } from "../env.ts";
 import {
-	SESSION_ALG,
 	SESSION_COOKIE,
 	SESSION_TTL,
-	sessionKey,
+	createSessionToken,
 	verifySession,
 	type AccessType,
 	type SessionPayload,
@@ -19,26 +17,19 @@ import {
 
 export type { AccessType, SessionPayload, UserType };
 
-/** Resolves the session from the cookie; see verifySession for what is checked. */
+function bearerToken(header: string | undefined): string | undefined {
+	if (!header) return undefined;
+	return /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1];
+}
+
+/** Resolves the session from a bearer token or the cookie. See verifySession for what is checked. */
 export async function getSession(c: Context<HonoEnv>): Promise<SessionPayload | null> {
-	return verifySession(getCookie(c, SESSION_COOKIE), c.env);
+	const token = bearerToken(c.req.header("Authorization")) ?? getCookie(c, SESSION_COOKIE);
+	return verifySession(token, c.env);
 }
 
 export async function saveSession(c: Context<HonoEnv>, data: SessionPayload): Promise<void> {
-	const userType: UserType = data.userType === "admin" ? "admin" : "member";
-	const accessTypes = userType === "admin" ? ["inbox", "api", "tester"] : data.accessTypes;
-
-	const token = await new SignJWT({
-		userId: data.userId,
-		userType,
-		accessTypes,
-		name: data.name,
-		email: data.email,
-	})
-		.setProtectedHeader({ alg: SESSION_ALG })
-		.setIssuedAt()
-		.setExpirationTime(`${SESSION_TTL}s`)
-		.sign(sessionKey(c.env.SESSION_SECRET));
+	const token = await createSessionToken(c.env.SESSION_SECRET, data);
 
 	const hostname = new URL(c.req.url).hostname;
 	const isLocalDev = hostname === "localhost" || hostname === "127.0.0.1";

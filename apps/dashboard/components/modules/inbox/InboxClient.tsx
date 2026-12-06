@@ -34,6 +34,7 @@ import ComposeModal from "./ComposeModal";
 import type { ReplyPayload } from "./InlineComposer";
 import ShortcutsDialog from "./ShortcutsDialog";
 import TestInboxFolderView from "./TestInboxFolderView";
+import { MobileLinkDialog } from "./MobileLinkDialog";
 import ThreadList from "./ThreadList";
 import ThreadReader from "./ThreadReader";
 
@@ -79,6 +80,7 @@ export default function InboxClient({ initialThreads, initialInboxes }: InboxCli
 
 	const [inboxes, setInboxes] = useState<InboxType[]>(initialInboxes ?? []);
 	const [composeOpen, setComposeOpen] = useState(false);
+	const [linkOpen, setLinkOpen] = useState(false);
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
 	const [replySignal, setReplySignal] = useState(0);
 
@@ -335,6 +337,7 @@ export default function InboxClient({ initialThreads, initialInboxes }: InboxCli
 			hasMailbox={inboxes.length > 0}
 			showMailbox={!mailbox && inboxes.length > 1}
 			onCompose={() => setComposeOpen(true)}
+			onLinkPhone={canAccessInbox && !showTestFolder ? () => setLinkOpen(true) : undefined}
 			onToggleStar={toggleStar}
 			onToggleArchive={toggleArchive}
 			onToggleRead={toggleRead}
@@ -422,6 +425,7 @@ export default function InboxClient({ initialThreads, initialInboxes }: InboxCli
 				onSend={handleModalSend}
 			/>
 			<ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+			<MobileLinkDialog open={linkOpen} onOpenChange={setLinkOpen} />
 		</div>
 	);
 }

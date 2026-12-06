@@ -14,7 +14,9 @@ const app = new Hono<HonoEnv>();
 // GET /api/admin/users
 app.get("/", requireSession, requireAdmin, async (c) => {
 	const users = await c.env.DB.prepare(
-		"SELECT id, name, email, user_type, access_types, created_at FROM users ORDER BY created_at ASC",
+		`SELECT id, name, email, user_type, access_types, created_at,
+		        (SELECT COUNT(*) FROM mobile_devices d WHERE d.user_id = users.id AND d.revoked_at IS NULL) AS mobile_count
+		 FROM users ORDER BY created_at ASC`,
 	).all<{
 		id: string;
 		name: string;
@@ -22,6 +24,7 @@ app.get("/", requireSession, requireAdmin, async (c) => {
 		user_type: "admin" | "member";
 		access_types?: string;
 		created_at: string;
+		mobile_count: number;
 	}>();
 
 	const normalized = (users.results ?? []).map((u) => {
@@ -44,6 +47,7 @@ app.get("/", requireSession, requireAdmin, async (c) => {
 			user_type,
 			access_types,
 			created_at: u.created_at,
+			mobile_count: Number(u.mobile_count ?? 0),
 		};
 	});
 
@@ -74,6 +78,8 @@ app.delete("/:id", requireSession, requireAdmin, async (c) => {
 	await c.env.DB.batch([
 		c.env.DB.prepare("DELETE FROM inbox_members WHERE user_id = ?").bind(id),
 		c.env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(id),
+		c.env.DB.prepare("DELETE FROM mobile_devices WHERE user_id = ?").bind(id),
+		c.env.DB.prepare("DELETE FROM mobile_pairings WHERE user_id = ?").bind(id),
 		c.env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id),
 	]);
 
