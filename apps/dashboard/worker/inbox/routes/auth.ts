@@ -7,9 +7,10 @@ import { z } from "zod";
 import { hashPassword, verifyPassword } from "../lib/password.ts";
 import { getSession, saveSession, clearSession } from "../middleware/auth.ts";
 import { revokeSessions } from "../lib/session.ts";
+import { revokeUserDevices } from "../lib/mobile.ts";
 import { checkLoginRateLimit } from "../middleware/loginRateLimit.ts";
 import { sendEmail } from "../services/cloudflare.ts";
-import { matchBackupCode, matchTotpStep } from "../lib/totp.ts";
+import { consumeSignInCode } from "../lib/totp.ts";
 import { writeAudit } from "../lib/audit.ts";
 import type { HonoEnv } from "../env.ts";
 import { generateId, userLoginSchema } from "@/lib/core";
@@ -18,15 +19,13 @@ const app = new Hono<HonoEnv>();
 
 const LOCKOUT_FAILURES = 5;
 const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
-const TOTP_REPLAY_TTL = 120; // seconds; a code is valid for 90s at most
-
 // Lets a missing account cost as much as a real one, so response time doesn't reveal which emails exist.
 let dummyHash: Promise<string> | null = null;
 const getDummyHash = () => (dummyHash ??= hashPassword("emailflare-timing-equaliser"));
 
 // Failures live in the audit log (D1), which is strongly consistent. KV counters race under
 // parallel requests, and the lockout is keyed on the account, so rotating IPs does not help.
-async function isLockedOut(db: D1Database, email: string): Promise<boolean> {
+export async function isLockedOut(db: D1Database, email: string): Promise<boolean> {
 	const since = new Date(Date.now() - LOCKOUT_WINDOW_MS).toISOString();
 	const row = await db
 		.prepare(
@@ -37,7 +36,7 @@ async function isLockedOut(db: D1Database, email: string): Promise<boolean> {
 	return (row?.n ?? 0) >= LOCKOUT_FAILURES;
 }
 
-function recordLoginFailure(db: D1Database, email: string, reason: string, ip: string, userId?: string) {
+export function recordLoginFailure(db: D1Database, email: string, reason: string, ip: string, userId?: string) {
 	return writeAudit(db, {
 		actorId: userId ?? null,
 		action: "auth.login_failed",
@@ -92,33 +91,7 @@ app.post("/login", zValidator("json", userLoginSchema), async (c) => {
 		// First step of the two-step form: the password was right, now ask for the code.
 		if (!code) return c.json({ error: "totp_required" }, 401);
 
-		let accepted = false;
-		const step = await matchTotpStep(user.totp_secret, code);
-		if (step !== null) {
-			// A code that was already used to sign in is dead, even inside its validity window.
-			const usedKey = `totp_used:${user.id}:${step}`;
-			if (!(await c.env.RATE_LIMIT_KV.get(usedKey))) {
-				await c.env.RATE_LIMIT_KV.put(usedKey, "1", { expirationTtl: TOTP_REPLAY_TTL });
-				accepted = true;
-			}
-		} else {
-			const codes = await c.env.DB.prepare(
-				"SELECT id, code_hash FROM user_backup_codes WHERE user_id = ? AND used_at IS NULL",
-			)
-				.bind(user.id)
-				.all<{ id: string; code_hash: string }>();
-			const matchedId = await matchBackupCode(code, codes.results ?? []);
-			if (matchedId) {
-				// Single use: only the request that flips used_at may sign in.
-				const burned = await c.env.DB.prepare(
-					"UPDATE user_backup_codes SET used_at = ? WHERE id = ? AND used_at IS NULL",
-				)
-					.bind(new Date().toISOString(), matchedId)
-					.run();
-				accepted = !!burned.meta.changes;
-			}
-		}
-
+		const accepted = await consumeSignInCode(c.env.DB, c.env.RATE_LIMIT_KV, user.id, user.totp_secret, code);
 		if (!accepted) {
 			await recordLoginFailure(c.env.DB, email, "bad_code", ip, user.id);
 			return c.json({ error: "totp_required" }, 401);
@@ -166,6 +139,7 @@ app.post("/logout", (c) => {
 app.post("/logout-all", async (c) => {
 	const session = await getSession(c);
 	if (!session) return c.json({ error: "Unauthorized" }, 401);
+	await revokeUserDevices(c.env.DB, session.userId);
 	await revokeSessions(c.env.RATE_LIMIT_KV, session.userId);
 	await writeAudit(c.env.DB, {
 		actorId: session.userId,
@@ -260,6 +234,7 @@ app.post("/reset-password", zValidator("json", resetSchema), async (c) => {
 	await c.env.RATE_LIMIT_KV.delete(key);
 	if (!updated.meta.changes) return c.json({ error: "This reset link is invalid or expired." }, 400);
 	// Whoever held the old password may still hold a session; end all of them.
+	await revokeUserDevices(c.env.DB, userId);
 	await revokeSessions(c.env.RATE_LIMIT_KV, userId);
 	await writeAudit(c.env.DB, {
 		actorId: userId,
@@ -301,6 +276,7 @@ app.post("/change-password", zValidator("json", changePasswordSchema), async (c)
 	await c.env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(passwordHash, session.userId).run();
 
 	// Sign out every other device, then give this browser a fresh session.
+	await revokeUserDevices(c.env.DB, session.userId);
 	await revokeSessions(c.env.RATE_LIMIT_KV, session.userId);
 	await saveSession(c, session);
 

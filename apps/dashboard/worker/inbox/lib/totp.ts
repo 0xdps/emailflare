@@ -142,3 +142,37 @@ export async function matchBackupCode(
 	}
 	return found;
 }
+
+const SIGN_IN_CODE_TTL = 120;
+
+/**
+ * Accepts a TOTP or backup code once. A TOTP step that already signed someone in
+ * is dead for the rest of its window; a backup code is burned in the database.
+ */
+export async function consumeSignInCode(
+	db: D1Database,
+	kv: KVNamespace,
+	userId: string,
+	secret: string,
+	code: string,
+): Promise<boolean> {
+	const step = await matchTotpStep(secret, code);
+	if (step !== null) {
+		const usedKey = `totp_used:${userId}:${step}`;
+		if (await kv.get(usedKey)) return false;
+		await kv.put(usedKey, "1", { expirationTtl: SIGN_IN_CODE_TTL });
+		return true;
+	}
+
+	const codes = await db
+		.prepare("SELECT id, code_hash FROM user_backup_codes WHERE user_id = ? AND used_at IS NULL")
+		.bind(userId)
+		.all<{ id: string; code_hash: string }>();
+	const matchedId = await matchBackupCode(code, codes.results ?? []);
+	if (!matchedId) return false;
+	const burned = await db
+		.prepare("UPDATE user_backup_codes SET used_at = ? WHERE id = ? AND used_at IS NULL")
+		.bind(new Date().toISOString(), matchedId)
+		.run();
+	return !!burned.meta.changes;
+}

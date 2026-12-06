@@ -63,6 +63,40 @@ export interface User {
 	user_type: UserType;
 	access_types: AccessType[];
 	created_at: string;
+	mobile_count?: number;
+}
+
+export interface MobileDevice {
+	id: string;
+	name: string;
+	platform: "android" | "ios";
+	createdAt: string;
+	lastSeenAt: string;
+}
+
+export async function getTotpStatus(): Promise<{ enabled: boolean }> {
+	const { data } = await api.get<{ enabled: boolean }>("/api/auth/totp/status");
+	return data;
+}
+
+export async function pairMobile(password?: string, otp?: string): Promise<{ qr: string; expiresAt: string }> {
+	const { data } = await api.post<{ qr: string; expiresAt: string }>(
+		"/api/auth/mobile/pair",
+		password ? { password } : {},
+		otp ? { headers: { "X-EmailFlare-OTP": otp } } : undefined,
+	);
+	return data;
+}
+
+export async function getMobileDevices(userId?: string): Promise<MobileDevice[]> {
+	const { data } = await api.get<{ devices: MobileDevice[] }>("/api/auth/mobile/devices", {
+		params: userId ? { userId } : undefined,
+	});
+	return data.devices;
+}
+
+export async function revokeMobileDevice(id: string): Promise<void> {
+	await api.delete(`/api/auth/mobile/devices/${id}`);
 }
 
 export async function me(): Promise<User> {

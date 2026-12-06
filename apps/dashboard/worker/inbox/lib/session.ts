@@ -1,7 +1,7 @@
 // Session token verification shared by the Hono API and the Next.js server actions.
 // One implementation so a change here (revocation, claims, TTL) applies everywhere.
 
-import { jwtVerify } from "jose";
+import { SignJWT, jwtVerify } from "jose";
 
 export type UserType = "admin" | "member";
 export type AccessType = "inbox" | "api" | "tester";
@@ -12,6 +12,8 @@ export interface SessionPayload {
 	accessTypes: AccessType[];
 	name: string;
 	email: string;
+	/** Set on phone sessions. Web cookies leave this empty. */
+	deviceId?: string;
 }
 
 export const SESSION_COOKIE = "ef_inbox_session";
@@ -26,6 +28,26 @@ interface SessionEnv {
 
 export function sessionKey(secret: string): Uint8Array {
 	return new TextEncoder().encode(secret);
+}
+
+const DEVICE_SEEN_INTERVAL_MS = 15 * 60 * 1000;
+
+/** Signs a session token. Phone sessions carry `did` so one device can be revoked. */
+export async function createSessionToken(secret: string, data: SessionPayload): Promise<string> {
+	const userType: UserType = data.userType === "admin" ? "admin" : "member";
+	const accessTypes = userType === "admin" ? (["inbox", "api", "tester"] as AccessType[]) : data.accessTypes;
+	return new SignJWT({
+		userId: data.userId,
+		userType,
+		accessTypes,
+		name: data.name,
+		email: data.email,
+		...(data.deviceId ? { did: data.deviceId } : {}),
+	})
+		.setProtectedHeader({ alg: SESSION_ALG })
+		.setIssuedAt()
+		.setExpirationTime(`${SESSION_TTL}s`)
+		.sign(sessionKey(secret));
 }
 
 export function parseAccessTypes(raw?: string | null): AccessType[] {
@@ -72,6 +94,26 @@ export async function verifySession(token: string | undefined, env: SessionEnv):
 		const cutoff = Number(await env.RATE_LIMIT_KV.get(epochKey(user.id)));
 		if (cutoff && (typeof payload.iat !== "number" || payload.iat < cutoff)) return null;
 
+		const deviceId = payload["did"];
+		if (typeof deviceId === "string" && deviceId) {
+			const device = await env.DB.prepare(
+				"SELECT revoked_at, last_seen_at FROM mobile_devices WHERE id = ? AND user_id = ? LIMIT 1",
+			)
+				.bind(deviceId, user.id)
+				.first<{ revoked_at: string | null; last_seen_at: string }>();
+			if (!device || device.revoked_at) return null;
+			const seenAt = Date.parse(device.last_seen_at);
+			if (!Number.isFinite(seenAt) || Date.now() - seenAt > DEVICE_SEEN_INTERVAL_MS) {
+				try {
+					await env.DB.prepare("UPDATE mobile_devices SET last_seen_at = ? WHERE id = ?")
+						.bind(new Date().toISOString(), deviceId)
+						.run();
+				} catch {
+					// A stale last-seen stamp should not end the session.
+				}
+			}
+		}
+
 		const userType: UserType = user.user_type === "admin" ? "admin" : "member";
 		return {
 			userId: user.id,
@@ -80,6 +122,7 @@ export async function verifySession(token: string | undefined, env: SessionEnv):
 			accessTypes: userType === "admin" ? ["inbox", "api", "tester"] : parseAccessTypes(user.access_types),
 			name: user.name,
 			email: user.email,
+			...(typeof deviceId === "string" && deviceId ? { deviceId } : {}),
 		};
 	} catch {
 		return null;
