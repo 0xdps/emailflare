@@ -1,0 +1,21 @@
+pnpm-workspace.yaml
+  s_5969c9c76ed076::t_a1c5065d25910e 22
+pnpm-lock.yaml
+  s_5969c9c76ed076::t_cc76d968f59fa5 14,4661-4662,5205,7723,7736,8983
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6b1bbbf75d8c9c16403472c6948bf83f9b49830d",
+  "prompts": {},
+  "sessions": {
+    "s_5969c9c76ed076": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e1e80a71-ef28-428d-8a16-741788bc1041",
+        "model": "grok-4.7"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
