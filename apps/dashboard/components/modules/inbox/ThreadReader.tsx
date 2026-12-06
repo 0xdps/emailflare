@@ -177,7 +177,7 @@ export default function ThreadReader({
 			</header>
 
 			<div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-				<div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-5 sm:px-6">
+				<div className="mx-auto flex max-w-3xl flex-col divide-y px-4 py-3 sm:px-6">
 					{messages.map((item, index) => (
 						<MessageCard
 							key={item.id}
