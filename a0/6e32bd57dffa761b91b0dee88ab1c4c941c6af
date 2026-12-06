@@ -1,0 +1,28 @@
+apps/dashboard/test/mobile-link.test.ts
+  s_7e78bb2e3ba772::t_2bb52f9f57898a 142
+  s_7e78bb2e3ba772::t_d5c17697a6084e 205
+apps/dashboard/lib/api.ts
+  s_7e78bb2e3ba772::t_7a5f9d8425e6bb 12-15,18
+apps/dashboard/worker/inbox/routes/mobile.ts
+  s_7e78bb2e3ba772::t_81f6997bf72104 98,101,105,109,112
+apps/dashboard/components/modules/inbox/MobileLinkDialog.tsx
+  s_7e78bb2e3ba772::t_218617d1ed95b4 204-205
+  s_7e78bb2e3ba772::t_bb02af805cef32 221
+  s_7e78bb2e3ba772::t_360501a593b8df 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a06e32bd57dffa761b91b0dee88ab1c4c941c6af",
+  "prompts": {},
+  "sessions": {
+    "s_7e78bb2e3ba772": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "7252b865-e638-48d6-a02f-9ba846e7ddb7",
+        "model": "grok-4.7"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
