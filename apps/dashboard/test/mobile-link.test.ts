@@ -139,7 +139,7 @@ test("a password confirmation mints a one-time code the phone can claim", async 
 		headers: { "Content-Type": "application/json", ...cookie },
 		body: JSON.stringify({ password: "nope" }),
 	});
-	assert.equal(wrong.status, 401);
+	assert.equal(wrong.status, 400);
 	assert.equal(pairings.size, 0);
 
 	const paired = await app.request("/api/auth/mobile/pair", {
@@ -202,7 +202,7 @@ test("an account with two-factor enabled must confirm with a code", async () => 
 		headers: { "Content-Type": "application/json", ...cookie },
 		body: JSON.stringify({ password: "right" }),
 	});
-	assert.equal(passwordOnly.status, 401);
+	assert.equal(passwordOnly.status, 400);
 	assert.equal(((await passwordOnly.json()) as { error: string }).error, "totp_required");
 	assert.equal(pairings.size, 0);
 

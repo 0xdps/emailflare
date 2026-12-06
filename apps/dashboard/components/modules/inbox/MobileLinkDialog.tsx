@@ -136,6 +136,7 @@ export function MobileLinkDialog({ open, onOpenChange }: { open: boolean; onOpen
 	const [expiresAt, setExpiresAt] = useState<string | null>(null);
 	const [remaining, setRemaining] = useState(0);
 	const [pendingId, setPendingId] = useState<string | null>(null);
+	const confirming = useRef(false);
 
 	useEffect(() => {
 		if (!open) {
@@ -200,6 +201,8 @@ export function MobileLinkDialog({ open, onOpenChange }: { open: boolean; onOpen
 	}, [open, qr, load]);
 
 	async function confirm(otp?: string) {
+		if (confirming.current) return;
+		confirming.current = true;
 		setError("");
 		setSubmitting(true);
 		try {
@@ -215,6 +218,7 @@ export function MobileLinkDialog({ open, onOpenChange }: { open: boolean; onOpen
 			setError(errorMessage(err, "Could not start phone linking."));
 			setCode("");
 		} finally {
+			confirming.current = false;
 			setSubmitting(false);
 		}
 	}

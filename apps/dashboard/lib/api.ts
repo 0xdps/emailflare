@@ -9,8 +9,13 @@ api.interceptors.response.use(
 	(res) => res,
 	(err) => {
 		const path = window.location.pathname;
+		const url = String(err.config?.url ?? "");
+		const code = err.response?.data?.error;
+		// Pairing uses a failed check while the browser session is still valid.
+		const stepUp = url.includes("/api/auth/mobile/pair") || code === "totp_required";
 		if (
 			err.response?.status === 401 &&
+			!stepUp &&
 			!path.startsWith("/login") &&
 			!path.startsWith("/setup") &&
 			!path.startsWith("/invite") &&
