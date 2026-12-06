@@ -1,0 +1,85 @@
+apps/dashboard/lib/api.ts
+  s_7e78bb2e3ba772::t_0fe7720b37e36e 66-99
+apps/dashboard/worker/inbox/lib/totp.ts
+  s_7e78bb2e3ba772::t_bc3e2202ff1bab 145-178
+apps/dashboard/components/modules/inbox/ThreadList.tsx
+  s_7e78bb2e3ba772::t_56c6d24441abf1 66
+  s_7e78bb2e3ba772::t_5add4f67b5a5e0 4
+  s_7e78bb2e3ba772::t_ac78b18991fd79 33
+  s_7e78bb2e3ba772::t_ca79738118d439 92,94-104
+apps/dashboard/worker/inbox/lib/mobile.ts
+  s_7e78bb2e3ba772::t_d1a3b2db8c1ce6 1-37
+apps/dashboard/worker/inbox/routes/mobile.ts
+  s_7e78bb2e3ba772::t_6c971ec3be68e9 1-11,19-157,160-173,175-253
+  s_7e78bb2e3ba772::t_89c4ecc4de1479 174
+  s_7e78bb2e3ba772::t_c464fab320a366 158-159
+  s_7e78bb2e3ba772::t_3a591a363796cf 12-18
+apps/dashboard/worker/inbox/index.ts
+  s_7e78bb2e3ba772::t_6f6c8ec8ada69e 81
+  s_7e78bb2e3ba772::t_8f17d8435c4219 18
+apps/dashboard/app/actions/users.ts
+  s_7e78bb2e3ba772::t_207e38fbd0722e 113-114
+apps/dashboard/components/modules/inbox/MobileLinkDialog.tsx
+  s_7e78bb2e3ba772::t_57d32c291b4e38 324-327
+  s_7e78bb2e3ba772::t_1c27ca25538964 247-249
+  s_7e78bb2e3ba772::t_b4b5cc4fa93cb0 131
+  s_7e78bb2e3ba772::t_10a9f677c4a7a4 154
+  s_7e78bb2e3ba772::t_a545ae8bb19d16 288-308
+  s_7e78bb2e3ba772::t_1d054d3d318ffe 1-7,9-19,21-130,132-143,145-153,155-205,210-246,250-257,265-270,274-287,309-321,329-330,346-404,408-425
+  s_7e78bb2e3ba772::t_ee3425f6522ddb 144
+  s_7e78bb2e3ba772::t_447b80f3041409 322-323,328,331-345
+  s_7e78bb2e3ba772::t_caaa476cefe2c8 20
+  s_7e78bb2e3ba772::t_bd9347ba850181 8,206-209,258-264,271-273,405-407
+apps/dashboard/migrations/0006_mobile_devices.sql
+  s_7e78bb2e3ba772::t_252997de412cd7 1-23
+apps/dashboard/worker/inbox/lib/session.ts
+  s_7e78bb2e3ba772::t_82617e0415d1bf 4
+  s_7e78bb2e3ba772::t_81256fff9efe35 15-16
+  s_7e78bb2e3ba772::t_daa962bfb7ad41 33-52
+  s_7e78bb2e3ba772::t_902323c6c303b3 97-116,125
+apps/dashboard/worker/inbox/middleware/auth.ts
+  s_7e78bb2e3ba772::t_4d03ccd7ce2827 11
+  s_7e78bb2e3ba772::t_e20efe6b02d3b9 20-25,27-28,32
+apps/dashboard/components/modules/inbox/InboxClient.tsx
+  s_7e78bb2e3ba772::t_9153aaf7f0df72 340
+  s_7e78bb2e3ba772::t_b34535c721c97f 37
+  s_7e78bb2e3ba772::t_01690c1bb5cf9c 428
+  s_7e78bb2e3ba772::t_6b4e2279776065 83
+apps/dashboard/worker/inbox/routes/auth.ts
+  s_7e78bb2e3ba772::t_28df3bef153976 10,13
+  s_7e78bb2e3ba772::t_e906b82dc76d04 94
+  s_7e78bb2e3ba772::t_9fba575e2cf611 142
+  s_7e78bb2e3ba772::t_360eb4fc9cdb34 28
+  s_7e78bb2e3ba772::t_641ba3ccf35f68 39
+  s_7e78bb2e3ba772::t_16e761418e45ae 279
+  s_7e78bb2e3ba772::t_52b0a9c1b79594 237
+apps/dashboard/components/pages/settings/Users.tsx
+  s_7e78bb2e3ba772::t_48d5ce7715f3c6 31
+  s_7e78bb2e3ba772::t_631de8992b8b55 291
+  s_7e78bb2e3ba772::t_9f06514f9d11d0 314-319
+  s_7e78bb2e3ba772::t_bc1a9f27a49bb4 565-571
+  s_7e78bb2e3ba772::t_895892023984aa 4
+  s_7e78bb2e3ba772::t_ad4ab91a715e1d 136-142
+apps/dashboard/worker/inbox/routes/admin/users.ts
+  s_7e78bb2e3ba772::t_046358852f6672 50
+  s_7e78bb2e3ba772::t_743d729b9c24ea 81-82
+  s_7e78bb2e3ba772::t_6128301db8788d 17-19,27
+apps/dashboard/test/mobile-link.test.ts
+  s_7e78bb2e3ba772::t_780d79d6954b45 1-280
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f470f14b17af71f4a2a5271d025b35ed2514d6e",
+  "prompts": {},
+  "sessions": {
+    "s_7e78bb2e3ba772": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "7252b865-e638-48d6-a02f-9ba846e7ddb7",
+        "model": "grok-4.7"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
