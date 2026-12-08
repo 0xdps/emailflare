@@ -5,7 +5,8 @@ import { hashPassword } from "../lib/core/index.ts";
 import authRouter from "../worker/inbox/routes/auth.ts";
 import mobileRouter from "../worker/inbox/routes/mobile.ts";
 import { pairingHash } from "../worker/inbox/lib/mobile.ts";
-import { createSessionToken } from "../worker/inbox/lib/session.ts";
+import { MOBILE_SESSION_TTL, createSessionToken, verifySession } from "../worker/inbox/lib/session.ts";
+import { isPhoneRoute } from "../worker/inbox/middleware/auth.ts";
 import { totpCode } from "../worker/inbox/lib/totp.ts";
 import type { HonoEnv } from "../worker/inbox/env.ts";
 import { SECRET, appWith, fakeDB, fakeKV } from "./helpers.ts";
@@ -162,9 +163,11 @@ test("a password confirmation mints a one-time code the phone can claim", async 
 		body: JSON.stringify({ code, name: "Pixel 8", platform: "android" }),
 	});
 	assert.equal(claim.status, 200);
-	const session = (await claim.json()) as { token: string; device: { id: string; name: string } };
+	const session = (await claim.json()) as { token: string; expiresAt: string; device: { id: string; name: string } };
 	assert.equal(session.device.name, "Pixel 8");
 	assert.equal(pairings.size, 0);
+	const lifetime = Date.parse(session.expiresAt) - Date.now();
+	assert.ok(Math.abs(lifetime - MOBILE_SESSION_TTL * 1000) < 60_000);
 
 	const again = await app.request("/api/auth/mobile/claim", {
 		method: "POST",
@@ -173,9 +176,7 @@ test("a password confirmation mints a one-time code the phone can claim", async 
 	});
 	assert.equal(again.status, 401);
 
-	const list = await app.request("/api/auth/mobile/devices", {
-		headers: { Authorization: `Bearer ${session.token}` },
-	});
+	const list = await app.request("/api/auth/mobile/devices", { headers: cookie });
 	assert.equal(list.status, 200);
 	const listed = (await list.json()) as { devices: Array<{ id: string }> };
 	assert.deepEqual(
@@ -189,10 +190,132 @@ test("a password confirmation mints a one-time code the phone can claim", async 
 	});
 	assert.equal(removed.status, 200);
 
-	const after = await app.request("/api/auth/mobile/devices", {
+	const after = await app.request("/api/auth/mobile/refresh", {
+		method: "POST",
 		headers: { Authorization: `Bearer ${session.token}` },
 	});
 	assert.equal(after.status, 401);
+});
+
+async function linkedPhone() {
+	const env = await member();
+	const paired = await env.app.request("/api/auth/mobile/pair", {
+		method: "POST",
+		headers: { "Content-Type": "application/json", ...env.cookie },
+		body: JSON.stringify({ password: "right" }),
+	});
+	const { qr } = (await paired.json()) as { qr: string };
+	const claim = await env.app.request("/api/auth/mobile/claim", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ code: codeFrom(qr), name: "Pixel 8", platform: "android" }),
+	});
+	const phone = (await claim.json()) as { token: string; device: { id: string } };
+	return { ...env, phone, bearer: { Authorization: `Bearer ${phone.token}` } };
+}
+
+test("a phone renews its session for the same device until it is revoked", async () => {
+	const { app, db, phone, bearer } = await linkedPhone();
+
+	const renewed = await app.request("/api/auth/mobile/refresh", { method: "POST", headers: bearer });
+	assert.equal(renewed.status, 200);
+	const body = (await renewed.json()) as { token: string; expiresAt: string };
+	assert.ok(Date.parse(body.expiresAt) > Date.now());
+	const verified = await verifySession(
+		body.token,
+		{ DB: db, RATE_LIMIT_KV: fakeKV(), SESSION_SECRET: SECRET } as never,
+		{
+			allowDevice: true,
+		},
+	);
+	assert.equal(verified?.deviceId, phone.device.id);
+
+	const removed = await app.request(`/api/auth/mobile/devices/${phone.device.id}`, {
+		method: "DELETE",
+		headers: { Authorization: `Bearer ${body.token}` },
+	});
+	assert.equal(removed.status, 200);
+
+	for (const token of [phone.token, body.token]) {
+		const res = await app.request("/api/auth/mobile/refresh", {
+			method: "POST",
+			headers: { Authorization: `Bearer ${token}` },
+		});
+		assert.equal(res.status, 401);
+	}
+});
+
+test("a web session cannot use the phone renewal endpoint", async () => {
+	const { app, cookie } = await member();
+	const res = await app.request("/api/auth/mobile/refresh", { method: "POST", headers: cookie });
+	assert.equal(res.status, 400);
+});
+
+test("a phone token works only as a bearer token on the routes the app uses", async () => {
+	const { app, db, phone, bearer, devices } = await linkedPhone();
+
+	// Listing devices, minting pairing codes and revoking other phones need the web session.
+	const list = await app.request("/api/auth/mobile/devices", { headers: bearer });
+	assert.equal(list.status, 401);
+	const pair = await app.request("/api/auth/mobile/pair", {
+		method: "POST",
+		headers: { "Content-Type": "application/json", ...bearer },
+		body: JSON.stringify({ password: "right" }),
+	});
+	assert.equal(pair.status, 401);
+	devices.push({ ...devices[0]!, id: "other-phone" });
+	const other = await app.request("/api/auth/mobile/devices/other-phone", { method: "DELETE", headers: bearer });
+	assert.equal(other.status, 403);
+	assert.equal(devices.find((d) => d.id === "other-phone")?.revokedAt, null);
+
+	// The same token pasted into the session cookie is refused.
+	const asCookie = await app.request("/api/auth/mobile/refresh", {
+		method: "POST",
+		headers: { Cookie: `ef_inbox_session=${phone.token}` },
+	});
+	assert.equal(asCookie.status, 401);
+
+	// Callers that do not opt in, such as the dashboard's server actions, refuse phone tokens.
+	const env = { DB: db, RATE_LIMIT_KV: fakeKV(), SESSION_SECRET: SECRET } as never;
+	assert.equal(await verifySession(phone.token, env), null);
+	assert.equal((await verifySession(phone.token, env, { allowDevice: true }))?.deviceId, phone.device.id);
+});
+
+test("the phone route list covers the app's calls and nothing administrative", () => {
+	const allowed: Array<[string, string]> = [
+		["GET", "/api/inbox/threads"],
+		["GET", "/api/inbox/threads/t1"],
+		["GET", "/api/inbox/threads/counts"],
+		["GET", "/api/inbox/inboxes"],
+		["GET", "/api/inbox/attachments/a1"],
+		["POST", "/api/inbox/threads/t1/mark-read"],
+		["POST", "/api/inbox/threads/t1/mark-unread"],
+		["PATCH", "/api/inbox/threads/t1/state"],
+		["POST", "/api/inbox/compose"],
+		["POST", "/api/auth/mobile/refresh"],
+		["DELETE", "/api/auth/mobile/devices/d1"],
+	];
+	const refused: Array<[string, string]> = [
+		["GET", "/api/keys"],
+		["POST", "/api/keys"],
+		["GET", "/api/admin/users"],
+		["GET", "/api/domains"],
+		["GET", "/api/audit"],
+		["POST", "/api/inbox/inboxes"],
+		["DELETE", "/api/inbox/inboxes/i1"],
+		["GET", "/api/inbox/inboxes/i1/members"],
+		["GET", "/api/inbox/people"],
+		["POST", "/api/inbox/sequences"],
+		["GET", "/api/notifications/ws"],
+		["POST", "/api/auth/mobile/pair"],
+		["GET", "/api/auth/mobile/devices"],
+		["POST", "/api/auth/totp/disable"],
+		["POST", "/api/auth/logout-all"],
+		["DELETE", "/api/inbox/threads/t1"],
+		["GET", "/api/inbox/threads/t1/extra"],
+	];
+	for (const [method, path] of allowed) assert.ok(isPhoneRoute(method, path), `${method} ${path}`);
+	for (const [method, path] of refused) assert.ok(!isPhoneRoute(method, path), `${method} ${path}`);
 });
 
 test("an account with two-factor enabled must confirm with a code", async () => {

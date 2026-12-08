@@ -22,10 +22,33 @@ function bearerToken(header: string | undefined): string | undefined {
 	return /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1];
 }
 
-/** Resolves the session from a bearer token or the cookie. See verifySession for what is checked. */
+// What a phone token may do: read threads and mailboxes, open attachments, change thread state,
+// reply, renew itself and sign itself out. Admin, API keys, account and 2FA settings, and the
+// dashboard need the web session. Keep this list to what the app calls.
+const PHONE_ROUTES: ReadonlyArray<readonly [method: string, path: RegExp]> = [
+	["GET", /^\/api\/inbox\/threads(\/[^/]+)?\/?$/],
+	["GET", /^\/api\/inbox\/inboxes\/?$/],
+	["GET", /^\/api\/inbox\/attachments\/[^/]+$/],
+	["POST", /^\/api\/inbox\/threads\/[^/]+\/(mark-read|mark-unread)$/],
+	["PATCH", /^\/api\/inbox\/threads\/[^/]+\/state$/],
+	["POST", /^\/api\/inbox\/compose\/?$/],
+	["POST", /^\/api\/auth\/mobile\/refresh$/],
+	["DELETE", /^\/api\/auth\/mobile\/devices\/[^/]+$/],
+];
+
+export function isPhoneRoute(method: string, path: string): boolean {
+	return PHONE_ROUTES.some(([m, pattern]) => m === method && pattern.test(path));
+}
+
+/**
+ * Resolves the session from a bearer token or the cookie. See verifySession for what is checked.
+ * Phone tokens are accepted only as a bearer token, and only on PHONE_ROUTES.
+ */
 export async function getSession(c: Context<HonoEnv>): Promise<SessionPayload | null> {
-	const token = bearerToken(c.req.header("Authorization")) ?? getCookie(c, SESSION_COOKIE);
-	return verifySession(token, c.env);
+	const bearer = bearerToken(c.req.header("Authorization"));
+	const token = bearer ?? getCookie(c, SESSION_COOKIE);
+	const allowDevice = !!bearer && isPhoneRoute(c.req.method, c.req.path);
+	return verifySession(token, c.env, { allowDevice });
 }
 
 export async function saveSession(c: Context<HonoEnv>, data: SessionPayload): Promise<void> {

@@ -18,6 +18,8 @@ export interface SessionPayload {
 
 export const SESSION_COOKIE = "ef_inbox_session";
 export const SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
+/** Phone sessions last longer and are renewed by the app. Revoking the device row ends one at once. */
+export const MOBILE_SESSION_TTL = 60 * 60 * 24 * 30; // 30 days
 export const SESSION_ALG = "HS256";
 
 interface SessionEnv {
@@ -34,6 +36,7 @@ const DEVICE_SEEN_INTERVAL_MS = 15 * 60 * 1000;
 
 /** Signs a session token. Phone sessions carry `did` so one device can be revoked. */
 export async function createSessionToken(secret: string, data: SessionPayload): Promise<string> {
+	const ttl = data.deviceId ? MOBILE_SESSION_TTL : SESSION_TTL;
 	const userType: UserType = data.userType === "admin" ? "admin" : "member";
 	const accessTypes = userType === "admin" ? (["inbox", "api", "tester"] as AccessType[]) : data.accessTypes;
 	return new SignJWT({
@@ -46,7 +49,7 @@ export async function createSessionToken(secret: string, data: SessionPayload): 
 	})
 		.setProtectedHeader({ alg: SESSION_ALG })
 		.setIssuedAt()
-		.setExpirationTime(`${SESSION_TTL}s`)
+		.setExpirationTime(`${ttl}s`)
 		.sign(sessionKey(secret));
 }
 
@@ -70,19 +73,29 @@ const epochKey = (userId: string) => `session_epoch:${userId}`;
  * records a cut-off instead: a token whose `iat` is older than the cut-off no longer verifies.
  */
 export async function revokeSessions(kv: KVNamespace, userId: string): Promise<void> {
-	await kv.put(epochKey(userId), String(Math.floor(Date.now() / 1000)), { expirationTtl: SESSION_TTL + 3600 });
+	await kv.put(epochKey(userId), String(Math.floor(Date.now() / 1000)), {
+		expirationTtl: Math.max(SESSION_TTL, MOBILE_SESSION_TTL) + 3600,
+	});
 }
 
 /**
  * Verifies the token, then reads the user fresh from the database so demotions and deleted
  * accounts take effect immediately, and checks the user's revocation cut-off.
+ *
+ * Phone tokens are refused unless `allowDevice` is set. Only the Hono API sets it, and only for
+ * the bearer-authenticated routes the app uses, so a copied phone token cannot open the dashboard.
  */
-export async function verifySession(token: string | undefined, env: SessionEnv): Promise<SessionPayload | null> {
+export async function verifySession(
+	token: string | undefined,
+	env: SessionEnv,
+	options: { allowDevice?: boolean } = {},
+): Promise<SessionPayload | null> {
 	if (!token || !env?.SESSION_SECRET || !env?.DB) return null;
 	try {
 		const { payload } = await jwtVerify(token, sessionKey(env.SESSION_SECRET), { algorithms: [SESSION_ALG] });
 		const userId = payload["userId"];
 		if (typeof userId !== "string" || !userId) return null;
+		if (payload["did"] !== undefined && !options.allowDevice) return null;
 
 		const user = await env.DB.prepare(
 			"SELECT id, name, email, user_type, access_types FROM users WHERE id = ? LIMIT 1",
