@@ -1,0 +1,25 @@
+apps/dashboard/worker/inbox/middleware/auth.ts
+  s_9e15b5f4eb6b77::t_97b0c099282bf3 25-46,48-51
+apps/dashboard/test/mobile-link.test.ts
+  s_9e15b5f4eb6b77::t_37f64c8882c3cb 8-9,166,169-170,179,193-194,200-320
+apps/dashboard/worker/inbox/lib/session.ts
+  s_9e15b5f4eb6b77::t_9ce48254e81b0b 21-22,39,52,76-78,84-86,88-92,98
+apps/dashboard/worker/inbox/routes/mobile.ts
+  s_9e15b5f4eb6b77::t_fff78103a0ad77 4,6,14,61-64,197,209-219,248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7292ce8a36b4e4f0011ac77215a5530728982640",
+  "prompts": {},
+  "sessions": {
+    "s_9e15b5f4eb6b77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72b2ec5d-60a7-4dc7-bfc1-841441a0da9b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
