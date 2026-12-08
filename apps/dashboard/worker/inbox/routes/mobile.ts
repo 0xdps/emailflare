@@ -1,8 +1,9 @@
 // Phone linking.
 // POST /api/auth/mobile/pair    — signed-in inbox user confirms password or 2FA, receives a QR
 // POST /api/auth/mobile/claim   — the phone exchanges that code for its own session
+// POST /api/auth/mobile/refresh — the phone renews its session before it expires
 // GET  /api/auth/mobile/devices — phones on this account (admins may pass ?userId=)
-// DELETE /api/auth/mobile/devices/:id — revoke one phone
+// DELETE /api/auth/mobile/devices/:id — revoke one phone (a phone may revoke only itself)
 
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
@@ -10,6 +11,7 @@ import { z } from "zod";
 import { verifyPassword } from "../lib/password.ts";
 import { getSession } from "../middleware/auth.ts";
 import {
+	MOBILE_SESSION_TTL,
 	createSessionToken,
 	parseAccessTypes,
 	type AccessType,
@@ -54,6 +56,10 @@ async function inboxSession(c: Parameters<typeof getSession>[0]): Promise<Sessio
 
 function isSession(value: SessionPayload | Response): value is SessionPayload {
 	return "userId" in value;
+}
+
+function mobileExpiry(): string {
+	return new Date(Date.now() + MOBILE_SESSION_TTL * 1000).toISOString();
 }
 
 interface DeviceRow {
@@ -188,6 +194,7 @@ app.post("/claim", zValidator("json", claimSchema), async (c) => {
 
 	return c.json({
 		token,
+		expiresAt: mobileExpiry(),
 		device: { id: deviceId, name, platform },
 		user: {
 			id: user.id,
@@ -197,6 +204,17 @@ app.post("/claim", zValidator("json", claimSchema), async (c) => {
 			accessTypes,
 		},
 	});
+});
+
+// POST /api/auth/mobile/refresh
+// A fresh token for the same device. Revocation, sign-out-everywhere and inbox access are checked
+// by getSession first, so a removed phone cannot renew itself.
+app.post("/refresh", async (c) => {
+	const session = await inboxSession(c);
+	if (!isSession(session)) return session;
+	if (!session.deviceId) return c.json({ error: "Only a linked phone can renew its session." }, 400);
+	const token = await createSessionToken(c.env.SESSION_SECRET, session);
+	return c.json({ token, expiresAt: mobileExpiry() });
 });
 
 // GET /api/auth/mobile/devices
@@ -227,6 +245,7 @@ app.delete("/devices/:id", async (c) => {
 	if (!isSession(session)) return session;
 
 	const id = c.req.param("id");
+	if (session.deviceId && session.deviceId !== id) return c.json({ error: "Forbidden" }, 403);
 	const row = await c.env.DB.prepare(
 		"SELECT id, user_id FROM mobile_devices WHERE id = ? AND revoked_at IS NULL LIMIT 1",
 	)
